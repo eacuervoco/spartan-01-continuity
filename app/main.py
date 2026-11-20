@@ -29,6 +29,10 @@ from app.api.requests import router as requests_router
 from app.core.request_service import SolicitudService
 from app.infrastructure.memory_requests import MemoryRequestRepository
 from app.infrastructure.postgres_requests import PostgresRequestRepository
+from app.core.interview_service import EntrevistaService
+from app.infrastructure.memory_interviews import MemoryInterviewRepository
+from app.infrastructure.postgres_interviews import PostgresInterviewRepository
+from app.infrastructure.ollama import OllamaConfig, OllamaProvider, limites_desde_entorno
 
 
 def create_app() -> FastAPI:
@@ -40,17 +44,24 @@ def create_app() -> FastAPI:
         app.state.sesiones = PostgresSessionRepository(nueva_conexion)
         app.state.empresas = PostgresCompanyRepository(nueva_conexion)
         app.state.solicitudes = PostgresRequestRepository(nueva_conexion)
+        app.state.entrevistas = PostgresInterviewRepository(nueva_conexion)
     elif storage == "memory":
         app.state.usuarios = MemoryUserRepository()
         app.state.sesiones = MemorySessionRepository()
         app.state.empresas = MemoryCompanyRepository()
         app.state.solicitudes = MemoryRequestRepository()
+        app.state.entrevistas = MemoryInterviewRepository(app.state.solicitudes)
     else:
         raise ValueError("CONTINUITY_STORAGE inválido")
 
     hasher = Argon2PasswordHasher()
     app.state.empresa_service = EmpresaService(app.state.empresas)
     app.state.solicitud_service = SolicitudService(app.state.solicitudes, app.state.empresas)
+    ollama_config = OllamaConfig.desde_entorno()
+    app.state.entrevista_service = EntrevistaService(
+        app.state.solicitud_service, app.state.entrevistas,
+        OllamaProvider(ollama_config), limites_desde_entorno(ollama_config),
+    )
 
     app.state.registro_service = RegistroService(app.state.usuarios, hasher)
     # Hash ficticio calculado al iniciar la aplicación para mitigar enumeración por tiempo.

@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -15,6 +15,7 @@ from app.core.request_models import (
     EstadoContexto, EstadoSolicitud, SolicitudNoEncontrada,
 )
 from app.core.request_service import SolicitudService
+from app.core.interview_models import EntrevistaInvalida, ModeloOcupado, SalidaEntrevista
 
 
 class RequestRoute(APIRoute):
@@ -32,7 +33,9 @@ class RequestRoute(APIRoute):
                 raise HTTPException(404, detail="Solicitud no encontrada") from exc
             except (EmpresaRequerida, ConflictoSolicitud) as exc:
                 raise HTTPException(409, detail=str(exc)) from exc
-            except ContextoIncompleto as exc:
+            except ModeloOcupado as exc:
+                raise HTTPException(429, detail=str(exc), headers={"Retry-After": "5"}) from exc
+            except (ContextoIncompleto, EntrevistaInvalida) as exc:
                 raise HTTPException(422, detail=str(exc)) from exc
             except HTTPException:
                 raise
@@ -183,3 +186,63 @@ def confirmar(id: UUID, datos: ConfirmarContexto, usuario_id: UUID = Depends(pro
 def enviar(id: UUID, datos: RevisionEntrada, usuario_id: UUID = Depends(proteger_escritura),
            solicitudes: SolicitudService = Depends(servicio)):
     return solicitudes.enviar(usuario_id, id, datos.revision)
+
+
+# RF03 Bloque 2: la propuesta de IA no es una ContextoVersion confirmada.
+
+
+class MensajeEntrada(RevisionEntrada):
+    operacion_id: UUID
+    contenido: str = Field(min_length=1, max_length=8000)
+
+
+class MensajeSalida(Salida):
+    id: UUID
+    entrevista_id: UUID
+    operacion_id: UUID
+    emisor: Literal['CLIENTE', 'IA']
+    contenido: str
+    fecha: datetime
+    secuencia: int
+
+
+class OperacionSalida(Salida):
+    id: UUID
+    estado: Literal['EN_CURSO', 'COMPLETADA', 'SOLO_TEXTO', 'ERROR', 'DESACTUALIZADA']
+    revision_entrada: int
+    revision_reservada: int
+    intentos: int
+    vence_en: datetime
+    codigo_error: Literal['TIMEOUT', 'NO_DISPONIBLE', 'RESPUESTA_INVALIDA'] | None
+    resultado: SalidaEntrevista | None
+    modelo: str | None
+    prompt_version: str
+
+
+class HistorialSalida(Salida):
+    revision: int
+    mensajes: tuple[MensajeSalida, ...]
+    operaciones: tuple[OperacionSalida, ...]
+    formulario_manual_disponible: bool = True
+
+
+def entrevista_service(request: Request):
+    return request.app.state.entrevista_service
+
+
+@router.get('/{id}/messages', response_model=HistorialSalida)
+def historial_mensajes(id: UUID, usuario_id: UUID = Depends(usuario_autenticado),
+                       entrevistas=Depends(entrevista_service)):
+    return entrevistas.historial(usuario_id, id)
+
+
+@router.post('/{id}/messages', response_model=OperacionSalida)
+def enviar_mensaje(id: UUID, datos: MensajeEntrada, response: Response,
+                   usuario_id: UUID = Depends(proteger_escritura),
+                   entrevistas=Depends(entrevista_service)):
+    operacion = entrevistas.conversar(usuario_id, id, datos.revision, datos.operacion_id, datos.contenido)
+    if operacion.estado == 'ERROR':
+        response.status_code = 504 if operacion.codigo_error == 'TIMEOUT' else 502
+    elif operacion.estado == 'DESACTUALIZADA':
+        response.status_code = 409
+    return operacion
