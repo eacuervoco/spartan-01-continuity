@@ -25,6 +25,10 @@ from app.api.companies import router as companies_router
 from app.core.company_service import EmpresaService
 from app.infrastructure.memory import MemoryCompanyRepository
 from app.infrastructure.postgres_companies import PostgresCompanyRepository
+from app.api.requests import router as requests_router
+from app.core.request_service import SolicitudService
+from app.infrastructure.memory_requests import MemoryRequestRepository
+from app.infrastructure.postgres_requests import PostgresRequestRepository
 
 
 def create_app() -> FastAPI:
@@ -35,15 +39,18 @@ def create_app() -> FastAPI:
         app.state.usuarios = PostgresUserRepository(nueva_conexion)
         app.state.sesiones = PostgresSessionRepository(nueva_conexion)
         app.state.empresas = PostgresCompanyRepository(nueva_conexion)
+        app.state.solicitudes = PostgresRequestRepository(nueva_conexion)
     elif storage == "memory":
         app.state.usuarios = MemoryUserRepository()
         app.state.sesiones = MemorySessionRepository()
         app.state.empresas = MemoryCompanyRepository()
+        app.state.solicitudes = MemoryRequestRepository()
     else:
         raise ValueError("CONTINUITY_STORAGE inválido")
 
     hasher = Argon2PasswordHasher()
     app.state.empresa_service = EmpresaService(app.state.empresas)
+    app.state.solicitud_service = SolicitudService(app.state.solicitudes, app.state.empresas)
 
     app.state.registro_service = RegistroService(app.state.usuarios, hasher)
     # Hash ficticio calculado al iniciar la aplicación para mitigar enumeración por tiempo.
@@ -100,6 +107,7 @@ def create_app() -> FastAPI:
     app.include_router(session_router)
     app.include_router(access_router)
     app.include_router(companies_router)
+    app.include_router(requests_router)
     return app
 
 
