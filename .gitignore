@@ -46,3 +46,9 @@ cookies.txt
 
 # Respaldos temporales
 *.bak
+
+# Auxiliares locales ajenos a la entrega RF03 (se conservan en disco)
+/referencia/
+/test_postgres.py
+/reports/
+*:Zone.Identifier
