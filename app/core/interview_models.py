@@ -18,7 +18,7 @@ PREGUNTAS = (
     '¿Qué restricciones conoces? Puedes indicar que aún no las conoces.',
     'Si deseas declararlos, ¿con qué recursos cuentas?',
 )
-PROMPT_VERSION = 'rf03-entrevista-v1'
+PROMPT_VERSION = 'rf03-entrevista-v3'
 
 
 class EntrevistaInvalida(Exception):
@@ -77,11 +77,13 @@ class LimitesEntrevista:
     intentos: int = 2
     simultaneas: int = 1
     timeout: int = 300
+    num_ctx: int = 4096
+    num_predict: int = 384
 
     def __post_init__(self):
         if any(not isinstance(v, int) or v < 1 for v in (
             self.entrada_chars, self.historial_mensajes, self.historial_chars,
-            self.turnos, self.intentos, self.simultaneas, self.timeout,
+            self.turnos, self.intentos, self.simultaneas, self.timeout, self.num_ctx, self.num_predict,
         )) or self.entrada_chars > 8000 or self.historial_chars < self.entrada_chars:
             raise ValueError('Límites de entrevista inválidos')
 
@@ -171,5 +173,8 @@ class InterviewRepository(Protocol):
     def finalizar(self, solicitud: Solicitud, operacion: OperacionEntrevista, estado: str,
                   resultado: dict | None, texto: str | None, codigo: str | None,
                   modelo: str | None) -> OperacionEntrevista: ...
+    def leer_historial(self, solicitud: Solicitud) -> tuple[int, tuple[Mensaje, ...], tuple[OperacionEntrevista, ...]]:
+        """Revisión, mensajes y operaciones de una misma instantánea."""
+        ...
     def historial(self, solicitud: Solicitud) -> tuple[Mensaje, ...]: ...
     def operaciones(self, solicitud: Solicitud) -> tuple[OperacionEntrevista, ...]: ...

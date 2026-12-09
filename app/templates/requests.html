@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Describe lo que necesita tu empresa, revisa la ayuda de la IA y envía tu solicitud a ContinuitY.">
+  <title>Mis solicitudes | ContinuitY</title>
+  <link rel="stylesheet" href="/static/css/base.css">
+  <link rel="stylesheet" href="/static/css/login.css">
+  <link rel="stylesheet" href="/static/css/requests.css">
+  <script src="/static/js/common.js" defer></script>
+  <script src="/static/js/requests.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <div class="app-shell">
+    <header class="site-header request-header">
+      <a class="brand" href="/access" aria-label="ContinuitY: volver a Mi acceso">
+        <span class="brand-icon" aria-hidden="true">C<span class="brand-dot"></span></span>
+        <span>Continuit<span class="brand-y">Y</span></span>
+      </a>
+      <span class="brand-caption">SPARTAN SYSTEMS LAB</span>
+      <nav aria-label="Tu espacio"><a href="/access">Mi acceso y Mi empresa</a></nav>
+    </header>
+    <main id="contenido" class="requests-shell">
+      <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> TU ESPACIO DE EVOLUCIÓN DIGITAL</p>
+      <h1>Mis solicitudes</h1>
+      <p class="page-intro">Cuéntanos qué necesitas. Podrás revisar todo antes de enviarlo.</p>
+      <p id="page-feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true" tabindex="-1" hidden></p>
+      <p id="company-required" class="panel" hidden>Primero registra tu empresa en <a href="/access">Mi empresa</a>. Después vuelve a tus solicitudes.</p>
+      <div id="requests-content" hidden>
+        <section class="panel" aria-labelledby="list-title">
+          <h2 id="list-title"><span class="section-number" aria-hidden="true">1</span> Tu solicitud</h2>
+          <form id="create-form" class="request-create">
+            <h3>Crea una solicitud nueva</h3>
+            <label for="request-title">Ponle un título (obligatorio)</label>
+            <p id="title-help" class="note">Usa un título corto que te ayude a reconocerla.</p>
+            <div class="inline-form"><input id="request-title" name="titulo" maxlength="150" required aria-describedby="title-help"><button id="create-request" type="submit">Crear solicitud</button></div>
+          </form>
+          <h3>Continúa una solicitud existente</h3>
+          <ul id="request-list" class="request-list"></ul>
+          <p id="list-empty" hidden>Aún no tienes solicitudes. Crea la primera para comenzar.</p>
+          <nav class="actions pagination" aria-label="Páginas de solicitudes">
+            <button id="previous-page" type="button" disabled>Anterior</button>
+            <span id="page-number">Página 1</span>
+            <button id="next-page" type="button" disabled>Siguiente</button>
+            <button id="refresh-list" type="button">Actualizar listado</button>
+          </nav>
+        </section>
+        <article id="request-detail" hidden aria-labelledby="detail-title">
+          <header class="panel selected-request">
+            <p class="eyebrow">SOLICITUD ABIERTA</p>
+            <h2 id="detail-title" tabindex="-1"></h2>
+            <p id="request-state" class="state-badge"></p>
+            <p id="read-only-note" hidden>Solicitud RECIBIDA. Ya la enviaste. Puedes consultar tu información y su historial; ya no admite cambios.</p>
+            <button id="refresh-request" type="button">Actualizar información</button>
+          </header>
+          <div class="workspace">
+            <form id="context-form" aria-labelledby="manual-title">
+              <fieldset id="context-fields">
+                <legend class="visually-hidden">Información de tu empresa y su necesidad</legend>
+                <section class="panel" aria-labelledby="manual-title">
+                  <h2 id="manual-title"><span class="section-number" aria-hidden="true">2</span> Cuéntanos qué necesitas</h2>
+                  <p>Responde estas tres preguntas para poder confirmar tu información.</p>
+                  <p id="edit-status" role="status" aria-live="polite"></p>
+                <div class="context-question">
+                  <label for="context-actividad_proceso">¿Qué hace tu empresa y qué quieres mejorar? <span class="field-kind">(obligatorio para confirmar)</span></label>
+                  <p id="help-actividad_proceso" class="note">Ejemplo: «Prestamos soporte técnico y queremos mejorar la atención de solicitudes de nuestros clientes.»</p>
+                  <textarea id="context-actividad_proceso" name="actividad_proceso" rows="3" maxlength="4000" aria-describedby="help-actividad_proceso source-actividad_proceso"></textarea>
+                  <span id="source-actividad_proceso" class="source">Todavía no tenemos esta información</span>
+                </div>
+                <div class="context-question">
+                  <label for="context-problema">¿Qué dificultad tienes hoy? <span class="field-kind">(obligatorio para confirmar)</span></label>
+                  <p id="help-problema" class="note">Ejemplo: «Recibimos solicitudes por WhatsApp y correo, pero algunas se pierden o quedan sin responsable.»</p>
+                  <textarea id="context-problema" name="problema" rows="3" maxlength="4000" aria-describedby="help-problema source-problema"></textarea>
+                  <span id="source-problema" class="source">Todavía no tenemos esta información</span>
+                </div>
+                <div class="context-question">
+                  <label for="context-objetivo">¿Qué te gustaría lograr? <span class="field-kind">(obligatorio para confirmar)</span></label>
+                  <p id="help-objetivo" class="note">Ejemplo: «Queremos organizar las solicitudes, asignar responsables y conocer su estado.»</p>
+                  <textarea id="context-objetivo" name="objetivo" rows="3" maxlength="4000" aria-describedby="help-objetivo source-objetivo"></textarea>
+                  <span id="source-objetivo" class="source">Todavía no tenemos esta información</span>
+                </div>
+                </section>
+                <details class="panel optional-section" id="optional-context">
+                  <summary><span class="section-number" aria-hidden="true">3</span> Cuéntanos un poco más (opcional)</summary>
+                  <p>Puedes omitir estas preguntas si aún no tienes la información.</p>
+                <div class="context-question">
+                  <label for="context-impacto">¿Cómo afecta esto a tu empresa? <span class="field-kind">(opcional)</span></label>
+                  <p id="help-impacto" class="note">Ejemplo: «Algunos clientes esperan varios días y tenemos que repetir tareas.»</p>
+                  <textarea id="context-impacto" name="impacto" rows="3" maxlength="4000" aria-describedby="help-impacto source-impacto"></textarea>
+                  <span id="source-impacto" class="source">Todavía no tenemos esta información</span>
+                </div>
+                <div class="context-question">
+                  <label for="context-restricciones">¿Hay algo importante que debamos tener en cuenta? <span class="field-kind">(opcional)</span></label>
+                  <p id="help-restricciones" class="note">Ejemplo: «Necesitamos seguir atendiendo a los clientes mientras hacemos los cambios.»</p>
+                  <textarea id="context-restricciones" name="restricciones" rows="3" maxlength="4000" aria-describedby="help-restricciones source-restricciones"></textarea>
+                  <span id="source-restricciones" class="source">Todavía no tenemos esta información</span>
+                </div>
+                <div class="context-question">
+                  <label for="context-recursos">¿Con qué equipos o herramientas cuentas? <span class="field-kind">(opcional)</span></label>
+                  <p id="help-recursos" class="note">Ejemplo: «Tenemos dos computadores y usamos correo y WhatsApp.»</p>
+                  <textarea id="context-recursos" name="recursos" rows="3" maxlength="4000" aria-describedby="help-recursos source-recursos"></textarea>
+                  <span id="source-recursos" class="source">Todavía no tenemos esta información</span>
+                </div>
+                <div class="context-question">
+                  <label for="context-presupuesto">¿Tienes un presupuesto pensado? <span class="field-kind">(opcional)</span></label>
+                  <p id="help-presupuesto" class="note">Ejemplo: «Aún no lo hemos definido.»</p>
+                  <textarea id="context-presupuesto" name="presupuesto" rows="3" maxlength="4000" aria-describedby="help-presupuesto source-presupuesto"></textarea>
+                  <span id="source-presupuesto" class="source">Todavía no tenemos esta información</span>
+                </div>
+                </details>
+              </fieldset>
+            </form>
+            <section class="panel" aria-labelledby="chat-title">
+              <h2 id="chat-title"><span class="section-number" aria-hidden="true">4</span> Analizar con IA</h2>
+              <p>La IA puede ayudarte a comprender la necesidad, aportar ideas iniciales e identificar información pendiente. Tú decides qué guardar.</p>
+              <div id="chat-form" role="group" aria-label="Análisis y aclaraciones">
+                <button id="analyze-context" class="primary-button" type="button">Analizar con IA</button>
+                <label for="message-content">¿Quieres aclarar algo más? (opcional)</label>
+                <p id="chat-note" class="note">Hasta 2000 caracteres. La respuesta puede tardar varios minutos. Puedes seguir editando mientras esperas.</p>
+                <textarea id="message-content" name="contenido" rows="3" maxlength="2000" aria-describedby="chat-note"></textarea>
+                <button id="send-message" type="button">Enviar aclaración</button>
+              </div>
+              <p id="chat-status" class="status-note" role="status" aria-live="polite" aria-atomic="true"></p>
+              <button id="retry-message" type="button" hidden>Consultar y reintentar sin duplicar</button>
+              <h3>Respuestas de la IA y tus aclaraciones</h3>
+              <ol id="messages" class="messages" tabindex="0" aria-label="Respuestas de la IA y tus aclaraciones"></ol>
+              <section id="candidate-section" aria-labelledby="candidate-title" hidden>
+                <h3 id="candidate-title">Sugerencias para revisar</h3>
+                <p id="candidate-note" role="status" aria-live="polite"></p>
+                <ul id="candidate-list" class="candidate-list"></ul>
+                <p class="note">Revisa el cambio antes de aceptarlo. Puedes editar el resultado antes de guardar.</p>
+              </section>
+            </section>
+            <section class="panel" aria-labelledby="summary-title">
+              <h2 id="summary-title"><span class="section-number" aria-hidden="true">5</span> Revisa tu información</h2>
+              <p>Compara lo que has guardado con tus respuestas antes de confirmar.</p>
+              <p id="context-version" class="status-note"></p>
+              <dl id="context-summary" class="context-summary"></dl>
+              <div class="actions">
+                <button id="reset-context" type="button">Volver a los datos guardados</button>
+                <button id="review-conflict" type="button" hidden>Ya comparé los datos; conservar lo que escribí</button>
+              </div>
+            </section>
+            <section class="panel" aria-labelledby="send-title">
+              <h2 id="send-title"><span class="section-number" aria-hidden="true">6</span> Confirma y envía</h2>
+              <p>Guardar un borrador no envía tu solicitud.</p>
+              <div id="confirmation-actions" class="completion-steps">
+                <div class="completion-step">
+                  <h3>Guarda tus cambios</h3>
+                  <p>Puedes guardar aunque te falten respuestas.</p>
+                  <button id="save-context" type="submit" form="context-form">Guardar borrador</button>
+                </div>
+                <div class="completion-step">
+                  <h3>Confirma la información</h3>
+                  <p>Necesitas responder las tres preguntas principales y guardar los cambios.</p>
+                  <label class="check-label" for="confirm-check"><input id="confirm-check" type="checkbox">He revisado la información guardada y confirmo que es correcta.</label>
+                  <button id="confirm-context" type="button" disabled>Confirmar información</button>
+                </div>
+                <div class="completion-step">
+                  <h3>Envía tu solicitud</h3>
+                  <p>Después de enviarla podrás consultarla, pero ya no editarla.</p>
+                  <button id="submit-request" class="primary-button" type="button" disabled>Enviar solicitud</button>
+                </div>
+              </div>
+            </section>
+            <details class="panel history-section">
+              <summary><span class="section-number" aria-hidden="true">7</span> Historial</summary>
+              <h3>Versiones de tu información</h3><div id="versions"></div>
+              <h3>Cambios de la solicitud</h3><ol id="events"></ol>
+            </details>
+          </div>
+        </article>
+      </div>
+    </main>
+    <footer class="site-footer"><span>© ContinuitY · Spartan Systems Lab</span><span>Diseñado para avanzar con propósito.</span></footer>
+  </div>
+</body>
+</html>

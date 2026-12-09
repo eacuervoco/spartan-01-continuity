@@ -1,12 +1,12 @@
 """Composición explícita de las dependencias: un proceso, almacenamiento temporal."""
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 from app.infrastructure.audit import registrar_evento
 import os
-from app.api.session import router as session_router
+from app.api.session import router as session_router, usuario_autenticado
 from app.api.access import router as access_router
 from app.core.access_service import AccessService
 from app.infrastructure.memory import NoMembershipLookup
@@ -107,8 +107,21 @@ def create_app() -> FastAPI:
     @app.get("/access", include_in_schema=False)
     def access_page() -> FileResponse:
         return FileResponse(
-            frontend_root / "templates" / "access.html", media_type="text/html"
+            frontend_root / "templates" / "access.html", media_type="text/html",
+            headers={"Cache-Control": "no-store"}
         )
+
+    @app.get("/auth/requests/ui", include_in_schema=False)
+    def requests_page(request: Request):
+        # Ruta de presentación bajo el alcance existente de la cookie.
+        try:
+            usuario_autenticado(request)
+        except HTTPException as exc:
+            if exc.status_code == 401:
+                return RedirectResponse("/login", status_code=303)
+            raise
+        return FileResponse(frontend_root / "templates" / "requests.html", media_type="text/html",
+                            headers={"Cache-Control": "no-store"})
 
     @app.get("/", include_in_schema=False)
     def home() -> RedirectResponse:

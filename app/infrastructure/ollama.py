@@ -15,8 +15,8 @@ class OllamaConfig:
     base_url: str = 'http://127.0.0.1:11435'
     modelo: str = 'gemma3:1b'
     timeout: int = 300
-    num_ctx: int = 2048
-    num_predict: int = 256
+    num_ctx: int = 4096
+    num_predict: int = 384
 
     def __post_init__(self):
         url = urlsplit(self.base_url)
@@ -31,8 +31,8 @@ class OllamaConfig:
         return cls(os.getenv('OLLAMA_BASE_URL', 'http://127.0.0.1:11435'),
                    os.getenv('OLLAMA_MODEL', 'gemma3:1b'),
                    int(os.getenv('OLLAMA_TIMEOUT_SECONDS', '300')),
-                   int(os.getenv('OLLAMA_NUM_CTX', '2048')),
-                   int(os.getenv('OLLAMA_NUM_PREDICT', '256')))
+                   int(os.getenv('OLLAMA_NUM_CTX', '4096')),
+                   int(os.getenv('OLLAMA_NUM_PREDICT', '384')))
 
 
 def limites_desde_entorno(config):
@@ -43,6 +43,7 @@ def limites_desde_entorno(config):
         turnos=int(os.getenv('OLLAMA_MAX_TURNS', '30')),
         intentos=int(os.getenv('OLLAMA_MAX_ATTEMPTS', '2')),
         simultaneas=int(os.getenv('OLLAMA_MAX_CONCURRENT', '1')), timeout=config.timeout,
+        num_ctx=config.num_ctx, num_predict=config.num_predict,
     )
 
 

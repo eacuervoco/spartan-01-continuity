@@ -89,3 +89,44 @@ def test_bloqueo_raiz_filtrado_por_empresa():
         PostgresInterviewRepository._solicitud(cur, s, bloquear=True)
     assert 'FOR UPDATE OF s' in cur.execute.call_args.args[0]
     assert cur.execute.call_args.args[1] == (s.id, s.empresa_id)
+
+
+def test_historial_completo_una_instantanea_solo_lectura(monkeypatch):
+    connect, cur, repo, s = entorno(monkeypatch)
+    op, _ = reservar(s, None, uuid4(), 'Cliente', 1, LimitesEntrevista(), False, 0)
+    op = replace(op, estado='COMPLETADA', resultado={'respuesta': 'IA'})
+    from app.core.interview_models import Mensaje
+    from datetime import datetime, timezone
+    mensajes = [Mensaje(uuid4(), s.entrevista.id, op.id, emisor, texto,
+                        datetime.now(timezone.utc), i)
+                for i, (emisor, texto) in enumerate([('CLIENTE', 'Cliente'), ('IA', 'IA')], 1)]
+    cur.fetchone.return_value = (2,)
+    cur.fetchall.side_effect = [[tuple(getattr(m, k) for k in m.__dataclass_fields__) for m in mensajes],
+                               [tuple(getattr(op, k) for k in op.__dataclass_fields__)]]
+    revision, leidos, operaciones = repo.leer_historial(s)
+    assert revision == 2 and leidos == tuple(mensajes) and operaciones == (op,)
+    assert connect.call_count == 1
+    consultas = [c.args for c in cur.execute.call_args_list]
+    assert consultas[0] == ('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY',)
+    assert len(consultas) == 4
+    for sql, params in consultas[1:]:
+        assert sql.lstrip().startswith('SELECT') and 'empresa_id = %s' in sql
+        assert params == (s.id, s.empresa_id)
+    connect.return_value.__exit__.assert_called_once_with(None, None, None)
+
+
+def test_historial_completo_no_expone_solicitud_ajena(monkeypatch):
+    _, cur, repo, s = entorno(monkeypatch)
+    cur.fetchone.return_value = None
+    with pytest.raises(SolicitudNoEncontrada):
+        repo.leer_historial(s)
+    cur.fetchall.assert_not_called()
+
+
+def test_historial_completo_no_devuelve_lectura_parcial_si_falla(monkeypatch):
+    connect, cur, repo, s = entorno(monkeypatch)
+    cur.fetchone.return_value = (2,)
+    cur.fetchall.side_effect = [[], RuntimeError('Lectura fallida')]
+    with pytest.raises(RuntimeError, match='Lectura fallida'):
+        repo.leer_historial(s)
+    assert connect.return_value.__exit__.call_args.args[0] is RuntimeError

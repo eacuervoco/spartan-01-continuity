@@ -60,6 +60,14 @@ class MemoryInterviewRepository:
             self._operaciones[key] = deepcopy(op)
             return deepcopy(op)
 
+    def leer_historial(self, solicitud):
+        with self._solicitudes._lock:
+            s = self._actual(solicitud)
+            mensajes = self._mensajes.get(s.entrevista.id, ())
+            operaciones = tuple(deepcopy(o) for (eid, _), o in self._operaciones.items()
+                                if eid == s.entrevista.id)
+            return s.revision, mensajes, operaciones
+
     def historial(self, solicitud):
         with self._solicitudes._lock:
             self._actual(solicitud)

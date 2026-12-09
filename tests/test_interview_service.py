@@ -282,3 +282,137 @@ def test_resultado_devuelto_no_puede_mutar_la_persistencia(entorno):
     original = repo.operaciones(s)[0]
     op.resultado['respuesta'] = 'Cambio externo'
     assert repo.operaciones(s)[0] == original
+
+
+def test_prompt_formulario_persistido_empresa_permitida_y_pendientes(entorno):
+    servicio, solicitudes, repo, fake, uid, _, s = entorno
+    s = solicitudes.guardar_contexto(uid, s.id, 1, DatosContexto(
+        actividad_proceso='Pedidos', problema='Se pierden pedidos'))
+
+    def comprobar():
+        assert solicitudes.consultar(uid, s.id).contexto_actual.datos.problema == 'Se pierden pedidos'
+        assert repo.historial(s)[0].contenido == 'Analiza el contexto guardado'
+    fake.antes = comprobar
+    op = servicio.conversar(uid, s.id, 2, uuid4(), 'Analiza el contexto guardado')
+    assert op.estado == 'COMPLETADA'
+    datos = json.loads(fake.calls[0][0][1].content)
+    assert datos['empresa'] == {'sector': None, 'ciudad': 'Bogotá'}
+    assert datos['contexto_conocido']['problema'] == 'Se pierden pedidos'
+    assert 'problema' not in datos['pendientes'] and 'objetivo' in datos['pendientes']
+    assert set(datos['empresa']) == {'sector', 'ciudad'}
+    assert solicitudes.consultar(uid, s.id).contexto_actual.estado == 'BORRADOR'
+
+
+def test_presupuesto_prompt_incluye_esquema_y_reserva_salida(entorno):
+    servicio, solicitudes, _, fake, uid, _, s = entorno
+    s = solicitudes.guardar_contexto(uid, s.id, 1, DatosContexto(
+        **{k: 'á' * 4000 for k in ('actividad_proceso', 'problema', 'objetivo',
+                                  'impacto', 'restricciones', 'recursos', 'presupuesto')}))
+    servicio.conversar(uid, s.id, 2, uuid4(), 'Analiza el contexto guardado')
+    mensajes, esquema = fake.calls[0]
+    costo = sum(len(m.content.encode()) + 16 for m in mensajes) + len(json.dumps(esquema).encode())
+    assert costo <= servicio.limites.num_ctx - servicio.limites.num_predict - 180
+    assert json.loads(mensajes[1].content)['campos_truncados']
+    assert len(solicitudes.consultar(uid, s.id).contexto_actual.datos.problema) == 4000
+
+
+def test_empresa_sensible_excluida_del_prompt():
+    empresas, requests = MemoryCompanyRepository(), MemoryRequestRepository()
+    uid = uuid4()
+    EmpresaService(empresas).registrar(uid, 'Nombre privado', 'Bogotá',
+                                      nit='900123456-7', sector='Comercio')
+    solicitudes = SolicitudService(requests, empresas)
+    s = solicitudes.crear(uid, 'Necesidad')
+    fake = FakeLLM()
+    servicio = EntrevistaService(solicitudes, MemoryInterviewRepository(requests), fake)
+    servicio.conversar(uid, s.id, 1, uuid4(), 'Analiza el contexto guardado')
+    prompt = '\n'.join(m.content for m in fake.calls[0][0])
+    assert 'Comercio' in prompt and 'Bogotá' in prompt
+    for sensible in ('900123456-7', 'Nombre privado', str(uid), str(s.empresa_id)):
+        assert sensible not in prompt
+
+
+def test_contexto_excesivo_no_omite_el_ultimo_mensaje_ni_pierde_el_borrador(entorno):
+    servicio, solicitudes, repo, fake, uid, _, s = entorno
+    servicio.limites = replace(servicio.limites, num_ctx=2400)
+    op = servicio.conversar(uid, s.id, 1, uuid4(), 'Analiza mi necesidad')
+    assert op.estado == 'ERROR' and not fake.calls
+    assert repo.historial(s)[0].contenido == 'Analiza mi necesidad'
+    assert solicitudes.consultar(uid, s.id).estado == 'BORRADOR'
+
+
+def test_historial_revision_y_mensajes_de_la_misma_lectura(entorno, monkeypatch):
+    servicio, solicitudes, repo, _, uid, _, s = entorno
+    consultar = solicitudes.consultar
+
+    def consultar_con_inicio_intercalado(*args):
+        anterior = consultar(*args)
+        repo.iniciar(s, uuid4(), 'Aclaración concurrente', anterior.revision, servicio.limites)
+        return anterior
+
+    monkeypatch.setattr(solicitudes, 'consultar', consultar_con_inicio_intercalado)
+    vista = servicio.historial(uid, s.id)
+    assert vista['revision'] == consultar(uid, s.id).revision
+    assert len(vista['mensajes']) == len(vista['operaciones']) == 1
+    assert vista['operaciones'][0].revision_reservada == vista['revision']
+
+
+def test_historial_no_mezcla_mensajes_anteriores_con_operacion_finalizada(entorno, monkeypatch):
+    servicio, _, repo, _, uid, _, s = entorno
+    op, _ = repo.iniciar(s, uuid4(), 'Cliente', 1, servicio.limites)
+    leer_mensajes = repo.historial
+
+    def leer_con_finalizacion_intercalada(solicitud):
+        anteriores = leer_mensajes(solicitud)
+        repo.finalizar(s, op, 'COMPLETADA', {'respuesta': 'IA'}, 'IA', None, 'gemma3:1b')
+        return anteriores
+
+    # Intercalar la finalización también al volver de la lectura conjunta:
+    # la respuesta debe seguir siendo coherente aunque ya haya un estado más nuevo.
+    leer_snapshot = repo.leer_historial
+
+    def snapshot_con_finalizacion_intercalada(solicitud):
+        anteriores = leer_snapshot(solicitud)
+        repo.finalizar(s, op, 'COMPLETADA', {'respuesta': 'IA'}, 'IA', None, 'gemma3:1b')
+        return anteriores
+
+    monkeypatch.setattr(repo, 'historial', leer_con_finalizacion_intercalada)
+    monkeypatch.setattr(repo, 'leer_historial', snapshot_con_finalizacion_intercalada)
+    vista = servicio.historial(uid, s.id)
+    assert repo.operaciones(s)[0].estado == 'COMPLETADA'
+    # Ambas instantáneas son válidas: EN_CURSO sin IA o COMPLETADA con IA.
+    completada = vista['operaciones'][0].estado == 'COMPLETADA'
+    assert completada == any(m.emisor == 'IA' for m in vista['mensajes'])
+
+
+def test_orientacion_en_contrato_actual_y_pregunta_del_modelo_sin_editar_contexto(entorno):
+    servicio, solicitudes, repo, fake, uid, _, s = entorno
+    s = solicitudes.guardar_contexto(uid, s.id, 1, DatosContexto(
+        actividad_proceso='Soporte', problema='Casos perdidos', objetivo='Seguimiento'))
+    respuesta = ('Necesidad: dar seguimiento a los casos. Ideas preliminares: '
+                 '1. Registrar cada caso. 2. Revisar los casos pendientes.')
+    pregunta = '¿Cómo registran y asignan los casos actualmente?'
+    fake.respuestas = [salida(respuesta=respuesta, pregunta=pregunta)]
+    op = servicio.conversar(uid, s.id, s.revision, uuid4(), 'Analiza mi necesidad')
+    assert op.estado == 'COMPLETADA' and len(fake.calls) == 1
+    prompt = fake.calls[0][0][0].content
+    for instruccion in ('necesidad principal', 'hasta 3 ideas', 'pregunta pertinente',
+                        'No inventes', 'No prometas', 'diagnóstico definitivo'):
+        assert instruccion in prompt
+    esquema = fake.calls[0][1]
+    assert set(esquema['properties']) == {'respuesta', 'pregunta', 'contexto_candidato', 'pendientes'}
+    assert op.resultado['respuesta'] == respuesta and op.resultado['pregunta'] == pregunta
+    assert repo.historial(s)[-1].contenido == respuesta + '\n' + pregunta
+    assert servicio.historial(uid, s.id)['mensajes'][-1].contenido == respuesta + '\n' + pregunta
+    assert solicitudes.consultar(uid, s.id).contextos == s.contextos
+    assert solicitudes.consultar(uid, s.id).estado == 'BORRADOR'
+
+
+@pytest.mark.parametrize('pregunta', ['', 'Pregunta\x00inválida'])
+def test_pregunta_inutilizable_conserva_fallback_sin_reintentos_extra(entorno, pregunta):
+    servicio, _, repo, fake, uid, _, s = entorno
+    fake.respuestas = [salida(pregunta=pregunta)]
+    op = servicio.conversar(uid, s.id, 1, uuid4(), 'Mi necesidad')
+    assert op.estado == 'COMPLETADA' and len(fake.calls) == 1
+    assert op.resultado['pregunta'] == '¿Qué actividad o proceso empresarial deseas revisar?'
+    assert '\x00' not in repo.historial(s)[-1].contenido

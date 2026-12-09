@@ -94,22 +94,41 @@ class PostgresInterviewRepository:
                 self._actualizar(cur, op)
                 return op
 
+    @staticmethod
+    def _historial(cur, solicitud):
+        cur.execute('''SELECT m.id, m.entrevista_id, m.operacion_id, m.emisor,
+                              m.contenido, m.fecha, m.secuencia
+                       FROM public.mensajes m JOIN public.entrevistas e ON e.id = m.entrevista_id
+                       JOIN public.solicitudes s ON s.id = e.solicitud_id
+                       WHERE s.id = %s AND s.empresa_id = %s ORDER BY m.secuencia''',
+                    (solicitud.id, solicitud.empresa_id))
+        return tuple(Mensaje(*r) for r in cur.fetchall())
+
+    def _operaciones(self, cur, solicitud):
+        cur.execute(self._OPS + ''' JOIN public.entrevistas e ON e.id = o.entrevista_id
+            JOIN public.solicitudes s ON s.id = e.solicitud_id
+            WHERE s.id = %s AND s.empresa_id = %s ORDER BY m.secuencia''',
+                    (solicitud.id, solicitud.empresa_id))
+        return tuple(OperacionEntrevista(*r) for r in cur.fetchall())
+
+    def leer_historial(self, solicitud):
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                # READ COMMITTED permitiría mezclar finalizaciones entre los SELECT.
+                cur.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
+                cur.execute('SELECT revision FROM public.solicitudes WHERE id = %s AND empresa_id = %s',
+                            (solicitud.id, solicitud.empresa_id))
+                row = cur.fetchone()
+                if row is None:
+                    raise SolicitudNoEncontrada('Solicitud no encontrada')
+                return row[0], self._historial(cur, solicitud), self._operaciones(cur, solicitud)
+
     def historial(self, solicitud):
         with self._connect() as conn:
             with conn.cursor() as cur:
-                cur.execute('''SELECT m.id, m.entrevista_id, m.operacion_id, m.emisor,
-                                      m.contenido, m.fecha, m.secuencia
-                               FROM public.mensajes m JOIN public.entrevistas e ON e.id = m.entrevista_id
-                               JOIN public.solicitudes s ON s.id = e.solicitud_id
-                               WHERE s.id = %s AND s.empresa_id = %s ORDER BY m.secuencia''',
-                            (solicitud.id, solicitud.empresa_id))
-                return tuple(Mensaje(*r) for r in cur.fetchall())
+                return self._historial(cur, solicitud)
 
     def operaciones(self, solicitud):
         with self._connect() as conn:
             with conn.cursor() as cur:
-                cur.execute(self._OPS + ''' JOIN public.entrevistas e ON e.id = o.entrevista_id
-                    JOIN public.solicitudes s ON s.id = e.solicitud_id
-                    WHERE s.id = %s AND s.empresa_id = %s ORDER BY m.secuencia''',
-                            (solicitud.id, solicitud.empresa_id))
-                return tuple(OperacionEntrevista(*r) for r in cur.fetchall())
+                return self._operaciones(cur, solicitud)

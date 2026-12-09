@@ -17,6 +17,13 @@ class SolicitudService:
             raise EmpresaRequerida("Registra tu empresa antes de crear o consultar solicitudes")
         return empresa.id
 
+    def contexto_empresa(self, usuario_id: UUID) -> dict:
+        """Lista permitida para entrevista; nunca NIT, correo ni identificadores."""
+        empresa = self._empresas.buscar_por_usuario(usuario_id)
+        if empresa is None:
+            raise EmpresaRequerida("Registra tu empresa antes de consultar solicitudes")
+        return {"sector": empresa.sector, "ciudad": empresa.ciudad}
+
     def crear(self, usuario_id: UUID, titulo: str) -> Solicitud:
         solicitud = Solicitud.crear(self._empresa(usuario_id), usuario_id, titulo)
         self._solicitudes.crear(solicitud)
