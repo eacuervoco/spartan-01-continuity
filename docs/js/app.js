@@ -24,7 +24,7 @@
     for (const rf of requirements) { const value = cleanEvaluation(stored?.[rf.id], rf); if (value) evaluations[rf.id] = value; }
   } catch { storageAvailable = false; }
   function home() {
-    main.innerHTML = `<section class="hero"><div><p class="eyebrow">ContinuitY · Actividad 4 - Diseño del prototipo</p><h1>Conoce el presente.<br><span class="highlight">Diseña la evolución.</span></h1><p class="intro">El MVP de ContinuitY tiene previsto alcanzar el diagnóstico técnico de infraestructura tecnológica y la interacción con un modelo de inteligencia artificial, para identificar riesgos, activos subutilizados y oportunidades de optimización. RF01 y RF02 proporcionan la base de identidad y registro empresarial. El diagnóstico y la integración de IA pertenecen a incrementos posteriores y no se consideran implementados en esta entrega.</p><p class="notice">Demostración estática con datos ficticios. No utiliza API ni PostgreSQL. La evaluación docente empieza Sin evaluar.</p></div><aside class="journey"><p class="eyebrow">Tu espacio de evolución digital</p><h2>Lo que hoy tienes,<br>puede llevarte más lejos.</h2><p>Dos requisitos, seis apartados por ficha. Diseño y seguridad vinculados al software existente.</p><p><a class="button" href="#requisitos/RF01">RF01 · Identidad y sesiones →</a></p><p><a class="button" href="#requisitos/RF02">RF02 · Registro empresarial →</a></p></aside></section><p>${evidenceLink} · <a href="evidence/sources.md">Fuentes vigentes y precedencia documental</a></p>`;
+    main.innerHTML = `<section class="hero"><div><p class="eyebrow">ContinuitY · Actividad 4 - Diseño del prototipo</p><h1>Conoce el presente.<br><span class="highlight">Diseña la evolución.</span></h1><p class="intro">El MVP de ContinuitY tiene previsto alcanzar el diagnóstico técnico de infraestructura tecnológica y la interacción con un modelo de inteligencia artificial, para identificar riesgos, activos subutilizados y oportunidades de optimización. RF01 y RF02 proporcionan la base de identidad y registro empresarial. El diagnóstico y la integración de IA pertenecen a incrementos posteriores y no se consideran implementados en esta entrega.</p><p class="notice">Demostración estática con datos ficticios. No utiliza API ni PostgreSQL. La evaluación docente empieza Sin evaluar.</p></div><aside class="journey"><p class="eyebrow">Tu espacio de evolución digital</p><h2>Lo que hoy tienes,<br>puede llevarte más lejos.</h2><p>Dos requisitos, seis apartados por ficha. Diseño y seguridad vinculados al software existente.</p><p><a class="button" href="#requisitos/RF01">RF01 · Identidad y sesiones →</a></p><p><a class="button" href="#requisitos/RF02">RF02 · Registro empresarial →</a></p></aside></section><p><a href="#implementacion">Consultar la implementación final, el manual técnico y la evolución RF03</a>.</p><p>${evidenceLink} · <a href="evidence/sources.md">Fuentes vigentes y precedencia documental</a></p>`;
   }
   function detail(rf) {
     main.innerHTML = title(rf.id, `${rf.id} · ${rf.name}`, rf.objective) + `<p>${badge(rf)}</p><div class="rf-detail">
@@ -90,12 +90,25 @@
     const [page,id,part] = location.hash.slice(1).split("/");
     const current = page || "inicio";
     if (current === "inicio") home();
+    else if (current === "implementacion") main.innerHTML = window.ContinuityFinal({title, table, design, esc});
+    else if (current === "requisitos" && id === "RF03") {
+      main.innerHTML = window.ContinuityRF03.page({title, table});
+      window.ContinuityRF03.mount({esc});
+    }
     else if (current === "requisitos" && requirements.some(r=>r.id===id)) detail(requirements.find(r=>r.id===id));
     else { main.innerHTML = title("Navegación", "Vista no encontrada", 'Vuelve a <a href="#inicio">Inicio</a> para continuar.'); }
-    document.querySelectorAll("nav a").forEach(a => { if(a.hash === `#${current}${id ? "/"+id : ""}`) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
+    document.querySelectorAll("nav a").forEach(a => { if(a.hash === `#${current}${current === "implementacion" ? "" : id ? "/"+id : ""}`) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
     document.title = `${main.querySelector("h1").textContent} | ContinuitY`;
+    // Markdown se consulta en su representación legible de la base documentada.
+    main.querySelectorAll('a[href]').forEach(a => {
+      const href = a.getAttribute("href");
+      if (/^(?:evidence|assets)\/[^?#]+\.md(?:#.*)?$/.test(href)) {
+        a.setAttribute("href", "https://github.com/eacuervoco/spartan-01-continuity/blob/75cb6f006b7b7230f85ae233896f44b5e98f306c/docs/" + href);
+      }
+    });
     main.focus({preventScroll:true});
-    if (part && /^[A-F]$/.test(part)) get(`apartado-${part}`)?.scrollIntoView();
+    if (current === "implementacion" && /^[A-F]$/.test(id)) get(`final-${id}`)?.scrollIntoView();
+    else if (part && /^[A-F]$/.test(part)) get(`apartado-${part}`)?.scrollIntoView();
     else window.scrollTo(0,0);
   }
   window.addEventListener("hashchange",route);

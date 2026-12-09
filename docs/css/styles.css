@@ -656,5 +656,30 @@ footer {
   th,td { overflow-wrap:anywhere; }
 }
 @media print {
-  .rf-detail > section:not(:last-child), #evaluation-form { display:none!important; }
+  .rf-detail:not(.final-detail) > section:not(:last-child), #evaluation-form { display:none!important; }
 }
+
+/* Manual técnico: bloques accesibles y contenidos dentro de la tarjeta. */
+pre {
+  max-width:100%;
+  overflow-x:auto;
+  padding:18px;
+  background:#edf4ef;
+  border:1px solid var(--line);
+  border-radius:10px;
+  line-height:1.6;
+}
+pre code { overflow-wrap:normal; }
+#final-B a, #final-F a { overflow-wrap:anywhere; }
+@media print { pre { white-space:pre-wrap; overflow-wrap:anywhere; } }
+
+/* Simulación RF03: reutiliza tarjetas, formularios, avisos y acciones del portal. */
+.rf03-demo { overflow-wrap:anywhere; }
+.rf03-demo form, .rf03-demo article { margin-block:24px; }
+.rf03-demo h3 { margin-top:24px; }
+.rf03-demo h4 { margin:24px 0 12px; font-size:17px; }
+.rf03-demo button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.rf03-list { padding-left:20px; }
+.rf03-list li { margin-block:10px; }
+.rf03-check { display:flex; gap:12px; align-items:flex-start; margin-block:16px; line-height:1.6; }
+.rf03-check input { width:auto; flex:none; margin-top:6px; }
