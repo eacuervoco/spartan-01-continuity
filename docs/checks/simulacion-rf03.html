@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Validación del simulador RF03 · ContinuitY</title>
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <main id="contenido" tabindex="-1">
+    <p class="eyebrow">ContinuitY · Spartan Systems Lab</p>
+    <h1>Validación del simulador RF03</h1>
+    <p><a href="../index.html#requisitos/RF03/E">Volver al prototipo RF03</a> · <a href="../index.html#implementacion/D">Implementación final y evidencias</a></p>
+    <p class="notice info">Demostración académica simulada. La implementación real de RF03 está disponible en el repositorio de ContinuitY</p>
+    <section class="card">
+      <h2>Resultado local · 8 de diciembre de 2026</h2>
+      <p>Worktree académico feature/entrega-final-academica, base origin/main 75cb6f0. Entorno reutilizado: Linux, Python 3.12.3 y Node v26.13.0. Sin instalaciones.</p>
+      <ul>
+        <li><code>node docs/checks/rf03.test.cjs</code>: 7 pruebas del simulador aprobadas, 0 fallos.</li>
+        <li><code>node docs/checks/portal.test.cjs</code>: 13 pruebas aprobadas, 0 fallos; incluye 6 comprobaciones previas y las 7 del simulador RF03.</li>
+        <li><code>python3 docs/checks/validate.py</code>: las mismas 13 pruebas y 38 instantáneas HTML; recursos locales, rutas, referencias Git permanentes, anclas, etiquetas, H1, SVG y sintaxis JavaScript correctos. También se comprueba esta página de resultados.</li>
+        <li><code>node --check docs/js/rf03.js</code> y <code>git diff --check</code>: sin errores.</li>
+      </ul>
+      <p>Estas entradas se solapan: no sumar sus conteos. Las pruebas previas conservan los flujos, matrices y evaluación de RF01/RF02. El primer intento de la suite aislada obtuvo 3 aprobadas y 4 fallos por la exportación del capturador del doble DOM; se corrigió el soporte compartido y se repitió íntegramente, sin retirar aserciones.</p>
+    </section>
+    <section class="card section">
+      <h2>Recorrido y contrato contrastados</h2>
+      <p>Referencia: <a href="https://github.com/eacuervoco/spartan-01-continuity/tree/4dae994570ed104ae9abd43aecc294183bcd920b">snapshot publicado 4dae994</a>. Se consultaron selectivamente los bloques RF03 1–3, plantilla, JavaScript, CSS y modelos/servicios. Solicitud: BORRADOR → RECIBIDA. Contexto: BORRADOR → CONFIRMADO. Mínimos: actividad_proceso, problema y objetivo. Opcionales: impacto, restricciones, recursos y presupuesto. Límites: título 150, campo 4000 y mensaje 2000 caracteres.</p>
+      <p>Sesión ficticia de TecniRed Sabana S.A.S., independiente de RF01/RF02: crear, consultar y reanudar solicitudes; iniciar entrevista; escribir problemática; revisar respuesta y propuestas predeterminadas; adoptar campos vacíos o descartar; editar manualmente; guardar versiones; revisar resumen; confirmar explícitamente; enviar mediante otra acción; consultar RECIBIDA y reiniciar.</p>
+      <p>Se prueban rechazo de envío incompleto y sin confirmar, alternativa manual ante IA no disponible, protección de campos ocupados, propuesta desactualizada, edición posterior a confirmación, versiones previas, solo lectura, escape de texto, conservación en memoria al navegar y eliminación al recargar o reiniciar. La adopción simplificada exige revisar y vaciar manualmente un campo ocupado antes de incorporar la propuesta.</p>
+    </section>
+    <section class="card section">
+      <h2>Separación de resultados y limitaciones</h2>
+      <p>La implementación real RF03 conserva sus resultados históricos del 8 de diciembre: 323 pytest aprobadas, 0 fallos, 24 omitidas, 1 advertencia TestClient/httpx, 117,95 s; 43 JavaScript aprobadas, no acumulables con pytest. Las omisiones son 22 PostgreSQL, 1 Ollama real y 1 navegador RF03. No son resultados del simulador ni de main.</p>
+      <p>Infraestructura restringida, modelos locales ligeros, latencia histórica elevada y oportunidades de mejora del prompt y la comprensión del contexto. La integración y validación integral reales con PostgreSQL, Ollama y navegador siguen pendientes; toda propuesta exige supervisión humana.</p>
+      <p>Las comprobaciones locales usan un doble DOM. No se ejecutó navegador real: Playwright y Chromium no están disponibles en el entorno consultado y no se instalaron. No se acredita renderizado, revisión móvil, WCAG completa, seguridad, concurrencia real ni aceptación docente. El simulador no realiza inferencias, llamadas FastAPI, conexiones PostgreSQL, diagnóstico RF04 ni agentes. No solicita credenciales ni datos personales: usar solamente situaciones ficticias. Los datos se conservan exclusivamente en memoria.</p>
+      <p>No se modificaron app/, database/, pruebas backend, dependencias, rama RF03 ni evidencias históricas; no se ejecutaron migraciones o integraciones reales. Sin commit, push ni merge.</p>
+    </section>
+    <p class="section">Para visualizar: <code>python3 -m http.server 8080 --directory docs</code> y abrir <code>http://localhost:8080/#requisitos/RF03/E</code>.</p>
+  </main>
+</body>
+</html>

@@ -213,31 +213,32 @@ Se implementan controles básicos y efectivos:
 **Entorno de desarrollo:** SpartanLab
 **Principio de ingeniería:** simplicidad, modularidad, seguridad básica efectiva y validación continua.
 
-## 11. Portal académico V3.0 · RF01 y RF02
+## 11. Portal académico · Entrega final de Proyecto de Software
 
-El [portal estático](docs/index.html) presenta exclusivamente RF01 — Registro, autenticación y gestión de sesiones y RF02 — Registro y asociación de empresa. Cada ficha contiene exactamente seis apartados: requisito, historia de usuario, matriz de aceptación, ciclo de vida, prototipo interactivo y evaluación. El diseño PostgreSQL se integra en D de ambos RF; los controles de seguridad, en D de RF01. Se conserva la identidad visual del frontend, sin frameworks ni dependencias nuevas.
+El [portal académico](https://eacuervoco.github.io/spartan-01-continuity/) conserva los prototipos RF01/RF02, sus historias, matrices y evaluación, e incorpora **Implementación final**: alcance, arquitectura y POO, manual técnico, pruebas históricas, evolución RF03 y entregables. El manual se mantiene únicamente en esa vista; las secciones previas de este README son antecedentes de RF01 y no sustituyen la delimitación ni los resultados fechados del portal.
 
-El MVP de ContinuitY tiene previsto alcanzar el diagnóstico técnico de infraestructura tecnológica y la interacción con un modelo de inteligencia artificial, para identificar riesgos, activos subutilizados y oportunidades de optimización. RF01 y RF02 proporcionan la base de identidad y registro empresarial. El diagnóstico y la integración de IA pertenecen a incrementos posteriores y no se consideran implementados en esta entrega.
+Versión documentada: base RF01/RF02 `origin/main`, commit `75cb6f006b7b7230f85ae233896f44b5e98f306c`; corte documental 8 de diciembre de 2026. Trabajo preparado en el worktree independiente de `feature/entrega-final-academica`. La publicación de esta actualización requiere revisión e integración autorizadas.
 
-RF02 está integrado en `main`, en `1f858c0`. Las cifras de pruebas anteriores de este README y `README_RF01.md` pertenecen al cierre histórico de RF01. Las [fuentes vigentes](docs/evidence/sources.md) distinguen documentos históricos de implementación. El [registro actual](docs/evidence/revision.md) conserva resultados, advertencias y omisiones: 131 pruebas pytest aprobadas y 8 PostgreSQL omitidas; 19 pruebas JS del frontend aprobadas. Los scripts manuales BD-03/BD-04 no fueron ejecutados por pytest.
+RF01 y RF02 constituyen el alcance académico. RF03 es un incremento complementario publicado en `feature/rf03-entrevista-ia`: [código consolidado en 4dae994](https://github.com/eacuervoco/spartan-01-continuity/tree/4dae994570ed104ae9abd43aecc294183bcd920b) y [documentación 4dae994](https://github.com/eacuervoco/spartan-01-continuity/blob/4dae994570ed104ae9abd43aecc294183bcd920b/docs/requirements/rf03-bloque3.md). La implementación real no está completamente validada ni se ejecuta dentro de GitHub Pages. La ficha RF03 ofrece un simulador complementario en memoria, con sesión empresarial ficticia de TecniRed Sabana S.A.S., respuestas predeterminadas y alternativa manual. RF04–RF07 quedan fuera del alcance. El PDF se incorporará posteriormente.
 
-Para consultar localmente:
+Las [evidencias de la actividad 4](docs/evidence/actividad4.md) y la [revisión anterior](docs/evidence/revision.md) conservan las cifras y límites históricos de RF01/RF02; no se sobrescriben ni acumulan con los resultados RF03. El portal estático usa datos ficticios en memoria, sin API ni PostgreSQL. La evaluación docente es independiente de las pruebas y comienza Sin evaluar en ausencia de datos locales guardados.
+
+Para visualizar desde la raíz del repositorio:
 
 ```bash
 python3 -m http.server 8080 --directory docs
 ```
 
-Abrir `http://localhost:8080`. Para comprobar el alcance vigente:
+Abrir `http://localhost:8080/#implementacion`. Para comprobar el portal:
 
 ```bash
-python3 docs/checks/validate-rf01-rf02.py
-node tests/frontend_rf02.test.cjs
-.venv/bin/python -m pytest -ra
+python3 docs/checks/validate.py
+node docs/checks/portal.test.cjs
 git diff --check
 ```
 
-Las comprobaciones antiguas `docs/checks/portal.test.cjs` y `validate.py` se conservan intactas: esperan doce fichas, siete apartados y rutas retiradas; sus fallos se registran, no se ocultan. La validación vigente está en archivos nuevos y comprueba el alcance pedido, el flujo simulado, evaluación local, rutas relativas, labels, H1 y SVG. El DOM simulado no sustituye revisión visual ni WCAG.
+Las dos entradas delegan a las comprobaciones vigentes de RF01/RF02 y la nueva navegación; no son suites acumulables. Se verifican enlaces permanentes contra objetos Git disponibles, recursos relativos, navegación, un H1 por vista, etiquetas, SVG y sintaxis JavaScript. No se consulta la disponibilidad HTTP remota. El DOM simulado no acredita renderizado real ni WCAG. La comprobación optativa `docs/checks/browser-activity4.py` requiere Playwright y Chromium previamente disponibles.
 
-GitHub Pages: Settings → Pages → Build and deployment → Deploy from a branch → `main` → `/docs` → Save. `docs/.nojekyll`, assets locales y navegación por fragmentos permiten servir el portal bajo la ruta del repositorio. Tras revisar y autorizar commit y push, publicar estos cambios en `main` y consultar la URL que Pages devuelva. En esta revisión no se hicieron commits, fusiones ni push, ni se verificó o cambió la configuración remota de Pages.
+GitHub Pages conserva el despliegue desde `main` → `/docs`, con recursos relativos y navegación por fragmentos. No se cambia su configuración ni se publica desde esta tarea. La ejecución funcional FastAPI y la configuración PostgreSQL se explican en el manual de Implementación final; la base documentada requiere instalar Psycopg adicionalmente porque sus adaptadores se importan incluso en memoria y el paquete no figura en ese `pyproject.toml`.
 
-La demo no llama a APIs ni PostgreSQL. Usa datos ficticios y una clave pública de práctica de solo lectura; permite provocar casos inválidos sin solicitar contraseñas reales. Su información desaparece al recargar. Las evaluaciones docentes empiezan Sin evaluar, se guardan solo en el navegador y permiten descargar JSON e imprimir. Persistencia PostgreSQL, revisión visual/móvil, accesibilidad manual y evaluación docente quedan pendientes. No hay simulación de diagnóstico ni IA.
+El recorrido RF03 se consulta en `http://localhost:8080/#requisitos/RF03/E`. Sus [resultados del simulador](docs/checks/simulacion-rf03.html) se registran separados de los resultados históricos de la rama RF03.
